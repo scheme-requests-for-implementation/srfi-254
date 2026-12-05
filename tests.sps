@@ -28,12 +28,35 @@
 
 (import
   (rnrs)
+  (only (chezscheme) collect collect-maximum-generation)
   (srfi :254))
 
 (define k1 (vector #f))
 
 (define e1 (make-ephemeron k1 'foo))
 
+;; Registration returns a transport cell even for an immediate key.
+(let ([g (make-transport-cell-guardian)])
+  (for-each
+    (lambda (key)
+      (let ([cell (g key 'value)])
+        (assert (transport-cell? cell))
+        (assert (not (transport-cell-broken? cell)))
+        (assert (eqv? (transport-cell-key cell) key))
+        (assert (eq? (transport-cell-value cell) 'value))))
+    '(17 #f #\a)))
+
 (assert (eqv? (ephemeron-ref e1 k1) 'foo))
 (assert (eqv? (ephemeron-ref e1 (vector #f) 'bar) 'bar))
 (assert (not (ephemeron-ref e1 (vector #f))))
+
+;; Retrieving a transport cell removes it from its guardian.
+(let* ([guardian (make-transport-cell-guardian)]
+       [key (vector #f)]
+       [cell (guardian key 'foo)])
+  (collect (collect-maximum-generation))
+  (assert (eq? (guardian) cell))
+  (collect (collect-maximum-generation))
+  (assert (not (guardian)))
+  (reference-barrier cell)
+  (reference-barrier key))

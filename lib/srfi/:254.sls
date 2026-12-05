@@ -138,8 +138,8 @@
            [(key value)
             (let ([tc (weak-cons key value)])
               (unless (immediate? key)
-                (g (weak-cons tc #f))
-                tc))]
+                (g (weak-cons tc #f)))
+              tc)]
            [()
             (let f ([m (g)])
 	      (and m
@@ -147,7 +147,6 @@
 		    [(bwp-object? (car m))
 		     (f (g))]
 		    [else
-		     (g m)
 		     (car m)])))])
          5 $transport-cell-guardian))))
 
